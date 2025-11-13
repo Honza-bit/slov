@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Slovní druhy – trénink</title>
+  <style>
+    :root{
+      --bg: linear-gradient(135deg,#0ea5e9 0%, #8b5cf6 50%, #f43f5e 100%);
+      --card: rgba(255,255,255,0.15);
+      --card-border: rgba(255,255,255,0.35);
+      --text: #0b1020;
+      --text-inv: #ffffff;
+      --accent: #22c55e;
+      --warn: #ef4444;
+      --muted: rgba(255,255,255,0.7);
+    }
+    *{box-sizing:border-box; -webkit-tap-highlight-color: transparent}
+    html,body{height:100%;}
+    body{
+      margin:0; font-family: ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, Cantarell, Noto Sans, Ubuntu, "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--text-inv);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .app{
+      width:min(880px, 96vw);
+      min-height: 92vh;
+      display:flex; flex-direction:column; gap:16px; padding:16px;
+    }
+    header{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; flex-wrap:wrap}
+    h1{font-size: clamp(20px, 5vw, 34px); margin:0; letter-spacing:0.3px}
+    .pill{backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border:1px solid var(--card-border); background:var(--card); border-radius:999px; padding:8px 14px; font-weight:600}
+
+    .card{
+      flex:1; display:flex; flex-direction:column; justify-content:space-between;
+      border: 1px solid var(--card-border); background: var(--card); backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px); border-radius: 24px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+
+    .row{display:flex; gap:12px; align-items:center}
+    .grow{flex:1}
+
+    .question{
+      text-align:center; font-size: clamp(32px, 10vw, 52px); font-weight:800; letter-spacing:1px;
+      padding: 16px 12px; border-radius: 18px; background: rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25);
+      user-select:none;
+    }
+    .sentence{
+      margin-top:8px;
+      text-align:center;
+      font-size: clamp(16px, 4vw, 22px);
+    }
+    .sentence span.target{
+      text-decoration: underline;
+      font-weight: 700;
+    }
+
+    .input{
+      display:flex; justify-content:center; gap:10px; align-items:center; margin-top:4px;
+    }
+    .answer{
+      min-width: 120px; text-align:center; font-weight:800; font-size: clamp(24px, 8vw, 36px);
+      padding: 8px 14px; border-radius: 14px; border:1px dashed rgba(255,255,255,0.45);
+      background: rgba(255,255,255,0.12);
+    }
+
+    .explain{
+      margin-top:8px;
+      font-size: 14px;
+      padding:8px 10px;
+      border-radius:12px;
+      background: rgba(255,255,255,0.12);
+      border:1px solid rgba(255,255,255,0.3);
+      min-height: 40px;
+    }
+
+    .keypad{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+      margin-top: 12px;
+    }
+    .btn{
+      border:none; color: var(--text-inv); font-weight:800; font-size: clamp(18px, 6vw, 26px); padding: 14px 10px; border-radius: 16px;
+      background: rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.3); box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+      transition: transform .06s ease, filter .2s ease, background .2s ease;
+    }
+    .btn:active{ transform: translateY(2px) scale(0.98) }
+    .btn.small{font-size:14px; font-weight:700; padding:8px 10px; border-radius:999px}
+
+    .ok{ background: rgba(34,197,94,.25); border-color: rgba(34,197,94,.65) }
+    .bad{ background: rgba(239,68,68,.28); border-color: rgba(239,68,68,.7) }
+    .ghost{ background: rgba(255,255,255,0.08) }
+
+    .bar{ height: 14px; width:100%; background: rgba(255,255,255,0.18); border-radius: 999px; border:1px solid rgba(255,255,255,0.3); overflow:hidden }
+    .bar>span{ display:block; height:100%; background: linear-gradient(90deg, #22c55e, #f59e0b); width:0% }
+
+    .footer{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; flex-wrap:wrap }
+    .hint{ font-size: 14px; color: var(--muted)}
+
+    .modal{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px }
+    .modal.active{ display:flex }
+    .sheet{ width:min(720px, 96vw); background: var(--card); border:1px solid var(--card-border); border-radius: 20px; padding: 16px; backdrop-filter: blur(10px) }
+    .sheet h2{ margin: 0 0 10px 0 }
+    .field{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0 }
+    .range{ width: 60% }
+
+    .flex{ display:flex; gap:8px; align-items:center }
+    .wrap{ flex-wrap:wrap }
+    .sep{ height:1px; background: rgba(255,255,255,0.3); margin:10px 0 }
+
+    .posList{ display:grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap:8px; margin:8px 0 }
+    .posCard{
+      padding:8px 10px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.35);
+      background:rgba(255,255,255,0.1);
+      font-size:14px;
+    }
+    .posNum{font-weight:800; margin-right:6px}
+    .posName{font-weight:700}
+    .statsGrid{ display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:6px; margin-top:8px }
+    .statRow{
+      padding:8px 10px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.35);
+      background:rgba(255,255,255,0.08);
+      font-size:14px;
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .lvl1{ background:rgba(239,68,68,0.25); border-color:rgba(239,68,68,0.7) }
+    .lvl2{ background:rgba(250,204,21,0.3); border-color:rgba(250,204,21,0.7) }
+    .lvl3{ background:rgba(34,197,94,0.25); border-color:rgba(34,197,94,0.7) }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <h1>🧠 Slovní druhy – trénink</h1>
+      <div class="flex wrap">
+        <button class="pill btn small" id="btnLegend">❓ Nápověda</button>
+        <button class="pill btn small ghost" id="btnStats">📈 Přehled</button>
+        <button class="pill btn small ghost" id="btnSettings">⚙️ Nastavení</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div>
+        <div class="row" style="justify-content:space-between">
+          <div class="pill" id="modePill">Slovní druhy 1–10</div>
+          <div class="pill" id="streakPill">🔥 Série: <span id="streak">0</span></div>
+        </div>
+        <div class="question" id="question">pes</div>
+        <div class="sentence" id="sentenceBox">Ten <span class="target">pes</span> běží rychle.</div>
+        <div class="input">
+          <div class="answer" id="answer">…</div>
+        </div>
+        <div class="explain" id="explainBox">
+          Zadej číslo slovního druhu (1–9, 0 = 10). Pro přehled klepni na „Nápověda“.
+        </div>
+        <div class="keypad" id="keypad"></div>
+      </div>
+
+      <div class="footer">
+        <div class="bar"><span id="progress" style="width:0%"></span></div>
+        <div class="hint">0 = 10 (citoslovce). Dlouhé podržení ⌫ vymaže celé číslo. ➜ = Další / Vyhodnotit.</div>
+      </div>
+    </div>
+
+    <!-- Nastavení -->
+    <div class="modal" id="settingsModal" aria-hidden="true">
+      <div class="sheet">
+        <h2>⚙️ Nastavení</h2>
+        <div class="field">
+          <label>Maximální číslo slovního druhu (4–10)</label>
+          <input type="range" min="4" max="10" value="10" id="maxPos" class="range">
+          <span id="maxPosVal">10</span>
+        </div>
+        <div class="field">
+          <label>Rychlý režim (časový tlak)</label>
+          <div class="flex">
+            <button class="btn small" data-speed="off">Vypnuto</button>
+            <button class="btn small ghost" data-speed="normal">30 s</button>
+            <button class="btn small ghost" data-speed="fast">15 s</button>
+            <button class="btn small ghost" data-speed="turbo">5 s</button>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <div class="flex" style="justify-content:space-between">
+          <button class="btn small ghost" id="resetProgress">🧽 Vynulovat pokrok</button>
+          <div class="flex">
+            <button class="btn small ghost" id="closeSettings">Zavřít</button>
+            <button class="btn small" id="saveSettings">Uložit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nápověda -->
+    <div class="modal" id="legendModal" aria-hidden="true">
+      <div class="sheet">
+        <h2>❓ Slovní druhy (čísla)</h2>
+        <p style="font-size:14px">Ve hře zadáváš <strong>číslo</strong> slovního druhu. Číslice <strong>0</strong> znamená <strong>10 = citoslovce</strong>.</p>
+        <div class="posList" id="legendList"></div>
+        <div class="sep"></div>
+        <div class="hint">Např. „pes“ → 1 (podstatné jméno), „běží“ → 5 (sloveso), „a“ → 8 (spojka), „ach“ → 10 → ve hře zadáš 0.</div>
+        <div style="margin-top:10px; text-align:right">
+          <button class="btn small" id="closeLegend">Zavřít</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Přehled -->
+    <div class="modal" id="statsModal" aria-hidden="true">
+      <div class="sheet">
+        <h2>📈 Přehled slovních druhů</h2>
+        <div class="statsGrid" id="statsGrid"></div>
+        <div class="sep"></div>
+        <div class="flex" style="justify-content:space-between">
+          <div class="hint">Zelená = umím, žlutá = tak tak, červená = procvičit. Platí pro slovní druhy v zadaném rozsahu.</div>
+          <button class="btn small" id="closeStats">Zavřít</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+  // --- Slovní druhy ---
+  const POS = [
+    {id:1, name:'podstatné jméno', short:'kdo? co?', desc:'Názvy osob, zvířat, věcí, vlastností, dějů.', example:'pes, škola, radost'},
+    {id:2, name:'přídavné jméno', short:'jaký? který? čí?', desc:'Vlastnosti a „přídavky“ k podstatným jménům.', example:'modrý, veselý, tatínkův'},
+    {id:3, name:'zájmeno', short:'zastupuje jména', desc:'Stojí místo podstatných/přídavných jmen.', example:'já, ty, můj, tenhle'},
+    {id:4, name:'číslovka', short:'kolik? kolikátý?', desc:'Vyjadřuje počet, pořadí, množství.', example:'pět, třikrát, druhý'},
+    {id:5, name:'sloveso', short:'děj, stav', desc:'Vyjadřuje děj, dění nebo stav.', example:'běhat, spím, bude pršet'},
+    {id:6, name:'příslovce', short:'kde? kdy? jak?', desc:'Blíže určuje děj nebo vlastnost.', example:'doma, rychle, zítra'},
+    {id:7, name:'předložka', short:'před slovem', desc:'Stojí před podstatným jménem, tvoří spojení.', example:'v, na, k, bez'},
+    {id:8, name:'spojka', short:'spojuje', desc:'Spojuje věty nebo větné členy.', example:'a, ale, protože'},
+    {id:9, name:'částice', short:'důraz, hodnocení', desc:'Dodává větě odstín (jistotu, pochybnost…).', example:'prý, asi, jen'},
+    {id:10,name:'citoslovce', short:'ach! bum! pššt!', desc:'Vyjadřuje city, zvuky, výkřiky.', example:'ach, jé, bác'}
+  ];
+
+  // --- Sady vět / slov ---
+  const ITEMS = [
+    {word:'pes',   pos:1, sentence:'Ten pes běží rychle po zahradě.'},
+    {word:'strom', pos:1, sentence:'Pod starým stromem si děti hrají.'},
+    {word:'radost',pos:1, sentence:'Měla velkou radost z vysvědčení.'},
+    {word:'škola', pos:1, sentence:'Zítra jdeme do nové školy.'},
+    {word:'auto',  pos:1, sentence:'Tatínek parkuje auto před domem.'},
+
+    {word:'modrý', pos:2, sentence:'Na obloze svítí modrý měsíc.'},
+    {word:'velký', pos:2, sentence:'Na dvorku stojí velký traktor.'},
+    {word:'veselá',pos:2, sentence:'Veselá holka zpívala písničku.'},
+    {word:'český', pos:2, sentence:'Český jazyk má sedm pádů.'},
+    {word:'rychlý',pos:2, sentence:'Má velmi rychlý počítač.'},
+
+    {word:'já',   pos:3, sentence:'Já a bratr jdeme ven.'},
+    {word:'ty',   pos:3, sentence:'Ty si přečti první stránku.'},
+    {word:'on',   pos:3, sentence:'On nám všechno vysvětlil.'},
+    {word:'my',   pos:3, sentence:'My se na test připravíme.'},
+    {word:'můj',  pos:3, sentence:'Tohle je můj oblíbený film.'},
+    {word:'tento',pos:3, sentence:'Tento sešit si vezmi domů.'},
+
+    {word:'pět',     pos:4, sentence:'Ve třídě jsou jen pět žáků.'},
+    {word:'tři',     pos:4, sentence:'Na stole leží tři knihy.'},
+    {word:'druhý',   pos:4, sentence:'Přišel jako druhý v pořadí.'},
+    {word:'několik', pos:4, sentence:'V obchodě bylo několik lidí.'},
+
+    {word:'běží', pos:5, sentence:'Pes běží po cestě za míčem.'},
+    {word:'čtu',  pos:5, sentence:'Každý večer si čtu knihu.'},
+    {word:'spát', pos:5, sentence:'Musím jít spát před desátou.'},
+    {word:'hrát', pos:5, sentence:'Pojď si se mnou hrát.'},
+    {word:'bude', pos:5, sentence:'Zítra bude pršet celý den.'},
+
+    {word:'rychle',pos:6, sentence:'Chlapec běžel velmi rychle.'},
+    {word:'doma',  pos:6, sentence:'Dnes zůstanu raději doma.'},
+    {word:'zítra', pos:6, sentence:'Zítra pojedeme na výlet.'},
+    {word:'tam',   pos:6, sentence:'Tam za rohem je pekárna.'},
+    {word:'hodně', pos:6, sentence:'Na hřišti je hodně dětí.'},
+
+    {word:'v',   pos:7, sentence:'V kuchyni voní čerstvé pečivo.'},
+    {word:'na',  pos:7, sentence:'Na stole leží otevřená kniha.'},
+    {word:'do',  pos:7, sentence:'Půjdeme do kina na film.'},
+    {word:'bez', pos:7, sentence:'Bez svačiny neodejde z domu.'},
+
+    {word:'a',        pos:8, sentence:'Má psa a kočku.'},
+    {word:'ale',      pos:8, sentence:'Chtěl jít ven, ale pršelo.'},
+    {word:'nebo',     pos:8, sentence:'Chceš čaj nebo džus?'},
+    {word:'protože',  pos:8, sentence:'Zůstal doma, protože byl nemocný.'},
+
+    {word:'asi', pos:9, sentence:'Asi bude dnes hezky.'},
+    {word:'prý', pos:9, sentence:'Prý se zítra vrátí.'},
+    {word:'snad',pos:9, sentence:'Snad to dobře dopadne.'},
+    {word:'jen', pos:9, sentence:'Vzala si jen jeden bonbon.'},
+
+    {word:'ach',  pos:10, sentence:'Ach, to je překvapení!'},
+    {word:'bum',  pos:10, sentence:'Ozvalo se hlasité bum.'},
+    {word:'páni', pos:10, sentence:'Páni, to je ale výsledek!'},
+    {word:'pššt', pos:10, sentence:'Pššt, v knihovně se nemluví.'}
+  ];
+
+  // --- Pomocné funkce ---
+  const vibrate = (ms=20)=>{ if ("vibrate" in navigator) try{ navigator.vibrate(ms) }catch(_){} }
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  const saveStore=(name,data)=>{ try{ localStorage.setItem('posTrainer.v1.'+name, JSON.stringify(data)) }catch(_){} };
+  const loadStore=(name,def)=>{ try{ const v=JSON.parse(localStorage.getItem('posTrainer.v1.'+name)); return v ?? def }catch(_){ return def } };
+
+  // --- Nastavení + statistiky ---
+  const defaultSettings = { maxPos:10, speed:'off' };
+  let settings = loadStore('settings', defaultSettings);
+
+  function initWordStats(){ return ITEMS.map(()=>({w:1, ok:0, bad:0, score:0.5})); }
+  let wordStats = loadStore('wordStats', initWordStats());
+
+  function initPosStats(){
+    const o={}; POS.forEach(p=>o[p.id]={ok:0,bad:0,score:0.5}); return o;
+  }
+  let posStats = loadStore('posStats', initPosStats());
+
+  function updateStatsForWord(idx, correct){
+    const ws = wordStats[idx];
+    const it = ITEMS[idx];
+    const pid = it.pos;
+    const ps = posStats[pid] || (posStats[pid]={ok:0,bad:0,score:0.5});
+
+    if(correct){
+      ws.w = clamp(ws.w*0.9, 0.5, 50);
+      ws.ok++; ws.score = 0.8*ws.score + 0.2*1;
+      ps.ok++; ps.score = 0.8*ps.score + 0.2*1;
+    }else{
+      ws.w = clamp(ws.w+2.5, 0.5, 80);
+      ws.bad++; ws.score = 0.8*ws.score + 0.2*0;
+      ps.bad++; ps.score = 0.8*ps.score + 0.2*0;
+    }
+    saveStore('wordStats', wordStats);
+    saveStore('posStats', posStats);
+  }
+
+  // --- Stav hry ---
+  let state = {
+    idx:0,
+    answer:'',
+    streak:0,
+    history:[],
+    phase:'question' // "question" nebo "feedback"
+  };
+
+  // --- DOM ---
+  const qEl = document.getElementById('question');
+  const sentenceEl = document.getElementById('sentenceBox');
+  const aEl = document.getElementById('answer');
+  const explainEl = document.getElementById('explainBox');
+  const pEl = document.getElementById('progress');
+  const streakEl = document.getElementById('streak');
+  const keypadEl = document.getElementById('keypad');
+  const modePill = document.getElementById('modePill');
+
+  const settingsModal = document.getElementById('settingsModal');
+  const legendModal = document.getElementById('legendModal');
+  const statsModal = document.getElementById('statsModal');
+
+  const maxPosRange = document.getElementById('maxPos');
+  const maxPosVal = document.getElementById('maxPosVal');
+  const statsGrid = document.getElementById('statsGrid');
+  const legendList = document.getElementById('legendList');
+
+  // --- Nápověda ---
+  function renderLegend(){
+    legendList.innerHTML='';
+    POS.forEach(p=>{
+      if(p.id>settings.maxPos) return;
+      const div=document.createElement('div');
+      div.className='posCard';
+      const num=(p.id===10?'0 / 10':String(p.id));
+      div.innerHTML=
+        `<div><span class="posNum">${num}</span><span class="posName">${p.name}</span></div>
+         <div style="font-size:13px;opacity:.9">${p.short}</div>
+         <div style="font-size:12px;opacity:.9;margin-top:4px">${p.desc}</div>
+         <div style="font-size:11px;opacity:.8;margin-top:2px"><strong>Příklady:</strong> ${p.example}</div>`;
+      legendList.appendChild(div);
+    });
+  }
+
+  // --- Výběr další věty ---
+  function candidateIndices(){
+    const maxPos=settings.maxPos; const arr=[];
+    ITEMS.forEach((it,idx)=>{ if(it.pos<=maxPos) arr.push(idx); });
+    return arr;
+  }
+
+  function pickNextIndex(){
+    const cand=candidateIndices();
+    if(cand.length===0) return 0;
+    const last=state.history[state.history.length-1];
+    const items=cand.map(i=>({i,w:wordStats[i]?.w ?? 1}));
+    const total=items.reduce((s,it)=>s+it.w,0)||items.length;
+    for(let tries=0;tries<5;tries++){
+      let r=Math.random()*total, acc=0, chosen=items[0];
+      for(const it of items){ acc+=it.w; if(r<=acc){ chosen=it; break; } }
+      if(last==null || last!==chosen.i) return chosen.i;
+    }
+    return items[Math.floor(Math.random()*items.length)].i;
+  }
+
+  function highlightInSentence(sentence, word){
+    const regex=new RegExp('(\\b'+word.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\$&')+'\\b)','i');
+    if(!regex.test(sentence)){
+      return sentence+' (slovo: '+word+')';
+    }
+    return sentence.replace(regex,'<span class="target">$1</span>');
+  }
+
+  function updateModeLabel(){
+    modePill.textContent = `Slovní druhy 1–${settings.maxPos}`;
+  }
+
+  function explainPos(p){
+    if(!p) return '';
+    const num=p.id===10?'0 / 10':p.id;
+    return `${num} – ${p.name} (${p.short}). ${p.desc} Např.: ${p.example}.`;
+  }
+
+  // --- Nový příklad ---
+  function newTask(){
+    state.phase='question';
+    const idx=pickNextIndex();
+    state.idx=idx;
+    state.answer='';
+    state.history.push(idx); if(state.history.length>40) state.history.shift();
+    const it=ITEMS[idx];
+    qEl.textContent=it.word;
+    sentenceEl.innerHTML=highlightInSentence(it.sentence, it.word);
+    aEl.textContent='…';
+    aEl.classList.remove('ok','bad');
+    explainEl.textContent='Zadej číslo slovního druhu. Když si nejsi jistý, otevři nápovědu.';
+    updateModeLabel();
+    startTimer();
+  }
+
+  // --- Klávesnice 3×4 ---
+  const keys=['1','2','3','4','5','6','7','8','9','⌫','0','➜'];
+
+  function renderKeypad(){
+    keypadEl.innerHTML='';
+    keys.forEach(k=>{
+      const b=document.createElement('button');
+      b.className='btn';
+      b.textContent=k;
+      if(k==='⌫' || k==='➜') b.classList.add('ghost');
+      if(k==='⌫'){
+        let hold;
+        b.addEventListener('mousedown',()=>{ hold=setTimeout(()=>{ if(state.phase==='question'){ state.answer=''; aEl.textContent='…'; } },500); });
+        ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(hold)));
+      }
+      b.addEventListener('click',()=>onKey(k));
+      keypadEl.appendChild(b);
+    });
+  }
+
+  function onKey(k){
+    if(!k) return;
+    vibrate(12);
+
+    // ve fázi feedback reagujeme jen na ➜ (Další)
+    if(state.phase==='feedback' && k!=='➜') return;
+
+    if(k==='⌫'){
+      if(state.phase!=='question') return;
+      if(state.answer.length>0) state.answer=state.answer.slice(0,-1);
+      else state.answer='';
+      aEl.textContent=state.answer || '…';
+      return;
+    }
+    if(k==='➜'){
+      if(state.phase==='question') submit();
+      else if(state.phase==='feedback') newTask();
+      return;
+    }
+    if(/^[0-9]$/.test(k) && state.phase==='question'){
+      if(state.answer.length<2){
+        state.answer+=k;
+        aEl.textContent=state.answer;
+      }
+      return;
+    }
+  }
+
+  window.addEventListener('keydown',e=>{
+    if(e.key>='0'&&e.key<='9') onKey(e.key);
+    else if(e.key==='Backspace') onKey('⌫');
+    else if(e.key==='Enter') onKey('➜');
+  });
+
+  function parseAnswer(str){
+    if(!str) return NaN;
+    if(str==='0') return 10;
+    const n=parseInt(str,10);
+    if(n===0) return 10;
+    return n;
+  }
+
+  // --- Odpověď ---
+  function submit(){
+    const idx=state.idx;
+    const it=ITEMS[idx];
+    const correctPos=it.pos;
+    const given=parseAnswer(state.answer);
+    const pDef=POS.find(p=>p.id===correctPos);
+
+    if(isNaN(given)){
+      explainEl.textContent='Zadej prosím číslo (1–9, 0 = 10).';
+      return;
+    }
+
+    aEl.classList.remove('ok','bad');
+
+    if(given===correctPos){
+      aEl.classList.add('ok');
+      pEl.style.width=clamp((+pEl.style.width.replace('%','')||0)+4,0,100)+'%';
+      state.streak++; streakEl.textContent=state.streak;
+      vibrate(8);
+      explainEl.textContent='Správně! '+explainPos(pDef);
+      updateStatsForWord(idx,true);
+    }else{
+      aEl.classList.add('bad');
+      state.streak=0; streakEl.textContent='0';
+      vibrate(60);
+      explainEl.textContent=`Chyba. Slovo „${it.word}“ je: `+explainPos(pDef);
+      updateStatsForWord(idx,false);
+    }
+    // po vyhodnocení přecházíme do fáze "feedback", čekáme na ➜
+    state.phase='feedback';
+    // zastavíme případný běžící timer
+    if(timerId){ clearInterval(timerId); timerId=null; }
+  }
+
+  // --- Nastavení ---
+  maxPosRange.value=settings.maxPos;
+  maxPosVal.textContent=settings.maxPos;
+  maxPosRange.oninput=()=>{ maxPosVal.textContent=maxPosRange.value; };
+
+  document.querySelectorAll('[data-speed]').forEach(btn=>{
+    if(btn.dataset.speed===settings.speed) btn.classList.remove('ghost'); else btn.classList.add('ghost');
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('[data-speed]').forEach(b=>b.classList.add('ghost'));
+      btn.classList.remove('ghost');
+      settings.speed=btn.dataset.speed;
+      saveStore('settings',settings);
+      startTimer();
+    });
+  });
+
+  document.getElementById('btnSettings').onclick=()=>settingsModal.classList.add('active');
+  document.getElementById('closeSettings').onclick=()=>settingsModal.classList.remove('active');
+  document.getElementById('saveSettings').onclick=()=>{
+    settings.maxPos=+maxPosRange.value;
+    saveStore('settings',settings);
+    settingsModal.classList.remove('active');
+    newTask();
+  };
+  document.getElementById('resetProgress').onclick=()=>{
+    if(confirm('Opravdu vymazat pokrok?')){
+      wordStats=initWordStats();
+      posStats=initPosStats();
+      saveStore('wordStats',wordStats);
+      saveStore('posStats',posStats);
+      pEl.style.width='0%';
+      state.streak=0; streakEl.textContent='0';
+      newTask();
+    }
+  };
+
+  // --- Nápověda ---
+  document.getElementById('btnLegend').onclick=()=>{
+    renderLegend();
+    legendModal.classList.add('active');
+  };
+  document.getElementById('closeLegend').onclick=()=>legendModal.classList.remove('active');
+
+  // --- Přehled ---
+  function renderStats(){
+    statsGrid.innerHTML='';
+    POS.forEach(p=>{
+      if(p.id>settings.maxPos) return;
+      const st=posStats[p.id] || {ok:0,bad:0,score:0.5};
+      const lvl=st.score>0.8?3:(st.score>0.55?2:1);
+      const div=document.createElement('div');
+      div.className='statRow lvl'+lvl;
+      const num=p.id===10?'0 / 10':p.id;
+      div.innerHTML=
+        `<span><strong>${num}</strong> – ${p.name}</span>
+         <span>✔ ${st.ok||0} × ✖ ${st.bad||0}</span>`;
+      statsGrid.appendChild(div);
+    });
+  }
+
+  document.getElementById('btnStats').onclick=()=>{ renderStats(); statsModal.classList.add('active'); };
+  document.getElementById('closeStats').onclick=()=>statsModal.classList.remove('active');
+
+  // --- Časovač ---
+  let timerId=null, timeLeft=0;
+  function startTimer(){
+    if(timerId){ clearInterval(timerId); timerId=null; }
+    if(state.phase!=='question'){ // ve feedback režimu neodpočítáváme
+      pEl.style.width='0%';
+      return;
+    }
+    const mode=settings.speed;
+    if(mode==='off'){ pEl.style.width='0%'; return; }
+    timeLeft = mode==='turbo'?5:(mode==='fast'?15:30);
+    const total=timeLeft;
+    pEl.style.width='0%';
+    timerId=setInterval(()=>{
+      timeLeft--;
+      if(timeLeft<=0){
+        clearInterval(timerId); timerId=null;
+        const idx=state.idx;
+        const it=ITEMS[idx];
+        const pDef=POS.find(p=>p.id===it.pos);
+        updateStatsForWord(idx,false);
+        state.streak=0; streakEl.textContent='0';
+        explainEl.textContent=`Vypršel čas. Slovo „${it.word}“ je: `+explainPos(pDef);
+        aEl.classList.add('bad');
+        vibrate(60);
+        state.phase='feedback';
+        return;
+      }
+      const pct=Math.round(100*(1-timeLeft/total));
+      pEl.style.width=pct+'%';
+    },1000);
+  }
+
+  // --- Start ---
+  renderKeypad();
+  newTask();
+  </script>
+</body>
+</html>
